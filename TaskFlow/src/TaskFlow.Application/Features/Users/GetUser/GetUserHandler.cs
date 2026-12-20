@@ -6,14 +6,14 @@ namespace TaskFlow.Application.Features.Users.GetUser;
 
 public sealed class GetUserHandler(IAppDbContext dbContext)
 {
-    public Task<Result<UserResponse>> HandleAsync(
+    public async Task<Result<UserResponse>> HandleAsync(
         GetUserQuery query,
         CancellationToken cancellationToken = default)
     {
-        var user = dbContext.Users.FirstOrDefault(item => item.Id == query.Id);
+        var user = await dbContext.GetUserByIdAsync(query.Id, cancellationToken);
         if (user is null)
         {
-            return Task.FromResult(Result<UserResponse>.Failure("User not found."));
+            return Result<UserResponse>.Failure("User not found.");
         }
 
         var response = new UserResponse(
@@ -24,6 +24,6 @@ public sealed class GetUserHandler(IAppDbContext dbContext)
             user.Status.ToString(),
             user.Metadata.CreatedAt);
 
-        return Task.FromResult(Result<UserResponse>.Success(response));
+        return Result<UserResponse>.Success(response);
     }
 }

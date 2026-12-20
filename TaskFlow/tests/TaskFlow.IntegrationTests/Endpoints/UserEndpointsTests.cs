@@ -52,6 +52,54 @@ public sealed class UserEndpointsTests : IDisposable
         Assert.Equal("Example User", body.RootElement.GetProperty("displayName").GetString());
     }
 
+    [Fact]
+    public async Task CreateUser_ReturnsConflictForDuplicateEmail()
+    {
+        var request = new
+        {
+            email = "duplicate@example.com",
+            displayName = "Duplicate User",
+            password = "A-secure-password!"
+        };
+
+        var firstResponse = await _client.PostAsJsonAsync("/api/users", request);
+        var duplicateResponse = await _client.PostAsJsonAsync("/api/users", request);
+
+        Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, duplicateResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateUser_ReturnsBadRequestForInvalidRequest()
+    {
+        var response = await _client.PostAsJsonAsync("/api/users", new
+        {
+            email = "not-an-email",
+            displayName = "",
+            password = "short"
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetUser_ReturnsCreatedUser()
+    {
+        var createResponse = await _client.PostAsJsonAsync("/api/users", new
+        {
+            email = "get-user@example.com",
+            displayName = "Get User",
+            password = "A-secure-password!"
+        });
+
+        using var createBody = JsonDocument.Parse(await createResponse.Content.ReadAsStringAsync());
+        var id = createBody.RootElement.GetProperty("id").GetGuid();
+
+        var getResponse = await _client.GetAsync($"/api/users/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+    }
+
     public void Dispose()
     {
         _client.Dispose();
@@ -62,7 +110,15 @@ public sealed class UserEndpointsTests : IDisposable
     {
         private readonly List<User> _users = [];
 
-        public IQueryable<User> Users => _users.AsQueryable();
+        public Task<bool> UserEmailExistsAsync(
+            string email,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(_users.Any(user => user.Email == email));
+
+        public Task<User?> GetUserByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(_users.SingleOrDefault(user => user.Id == id));
 
         public void AddUser(User user) => _users.Add(user);
 

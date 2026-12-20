@@ -9,7 +9,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<User> UsersSet => Set<User>();
 
-    IQueryable<User> IAppDbContext.Users => UsersSet.AsNoTracking();
+    public Task<bool> UserEmailExistsAsync(
+        string email,
+        CancellationToken cancellationToken = default) =>
+        UsersSet.AsNoTracking().AnyAsync(user => user.Email == email, cancellationToken);
+
+    public Task<User?> GetUserByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default) =>
+        UsersSet.AsNoTracking().SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
 
     public void AddUser(User user) => UsersSet.Add(user);
 
