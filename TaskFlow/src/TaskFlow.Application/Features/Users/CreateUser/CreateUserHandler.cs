@@ -11,8 +11,8 @@ public sealed class CreateUserHandler(IAppDbContext dbContext, IPasswordHasher p
         CreateUserCommand command,
         CancellationToken cancellationToken = default)
     {
-        var existingUser = dbContext.Users.Any(user =>
-            user.Email == command.Email.Trim().ToLowerInvariant());
+        var normalizedEmail = command.Email.Trim().ToLowerInvariant();
+        var existingUser = await dbContext.UserEmailExistsAsync(normalizedEmail, cancellationToken);
         if (existingUser)
         {
             return Result<UserResponse>.Failure("A user with this email already exists.");

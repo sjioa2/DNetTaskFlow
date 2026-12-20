@@ -34,6 +34,4 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.MapTaskFlowEndpoints();
 
-app.Run();
-
-public partial class Program { }
+await app.RunAsync();
