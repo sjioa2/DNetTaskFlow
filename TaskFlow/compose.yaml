@@ -1,0 +1,12 @@
+services:
+  api:
+    container_name: taskflow-api-service
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: "${TASKFLOW_CONNECTION_STRING:?Set TASKFLOW_CONNECTION_STRING in .env}"
+    ports:
+      - "8080:8080"

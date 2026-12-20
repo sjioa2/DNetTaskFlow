@@ -1,0 +1,12 @@
+@TaskFlow_HostAddress = http://localhost:8080
+
+POST {{TaskFlow_HostAddress}}/api/users
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "displayName": "Example User",
+  "password": "A-secure-password!"
+}
+
+###
